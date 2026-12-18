@@ -1,8 +1,35 @@
 # ReconAI
 
-**In development** · Python, LangGraph, NVIDIA NIM
+**In development** · Python · [Scope module](reconai/scope.py) · [Offline tests](tests/test_scope_engine.py)
 
-I’m developing a LangGraph agent for authorized security assessments. My goal is to give reviewers a consolidated record of asset observations while keeping the approved scope visible throughout the assessment.
+ReconAI is a security assessment project built around a simple rule. A model can suggest that two records are related, but only an explicit authorization can bring a resource into scope.
+
+This public release contains the standalone Python authorization checks and their tests. The checks evaluate supplied values locally. They make no network requests and require no model credentials. The wider agent, live assessment tools and assessment data are outside this release.
+
+## What the checks cover
+
+| Rule | Behavior |
+| --- | --- |
+| Domain | A plain domain includes the domain itself and its subdomains. A wildcard includes only subdomains. |
+| Exclusions | An excluded domain or IP range takes precedence over an inclusion of the same type. |
+| Addresses | IP addresses require explicit IP or CIDR entries. Hostnames are evaluated separately, without DNS resolution. |
+| URL | The URL check accepts HTTP and HTTPS, checks the host and port, and rejects embedded credentials. |
+| Expiration | Host and address checks raise `ScopeViolation` after the configured authorization window expires. |
+
+## Run the offline tests
+
+From the repository root, use Python 3.12 in a virtual environment.
+
+```sh
+python -m pip install pytest
+python -m pytest -q tests/test_scope_engine.py
+```
+
+The tests use example domains and local values. They cover wildcard boundaries, lookalike domains, exclusions, expired approvals, internationalized names and URL restrictions.
+
+## Review boundaries
+
+The module checks a supplied policy. It cannot verify ownership, grant permission or enforce network isolation. The authorization reference is descriptive metadata. An omitted or empty port list leaves ports unrestricted.
 
 ## Design goals
 
@@ -21,7 +48,3 @@ The following fictional records illustrate why scope and confidence need separat
 | A-03 | A generated summary suggests a related service belongs to the project | Leave it out of scope pending confirmation |
 
 The summary should say that ownership is disputed, cite A-01 and A-02, and keep A-03 separate. A model’s confidence cannot extend an authorization boundary.
-
-## Status
-
-I’m working on LangGraph orchestration and NVIDIA-hosted model integration. Consolidated reporting is a design goal. This repository documents the project and its review criteria. It does not include a runnable agent or assessment data.
